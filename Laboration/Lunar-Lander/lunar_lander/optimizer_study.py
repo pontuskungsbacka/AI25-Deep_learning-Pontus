@@ -300,7 +300,10 @@ def _evaluation_points(results: list[GroupResult]) -> pd.DataFrame:
 
 
 def _spearman(first: pd.Series, second: pd.Series) -> float:
-    return float(first.corr(second, method="spearman"))
+    """Spearmans rangkorrelation: Pearson-korrelationen av rangtalen (medelrang vid lika värden).
+    Räknas här i stället för med `Series.corr(method="spearman")`, som kräver SciPy, ett paket
+    projektet annars inte behöver."""
+    return float(first.rank().corr(second.rank()))
 
 
 @dataclass(frozen=True)
