@@ -54,7 +54,7 @@ class OptimizerStage:
         )
 
 
-# Optimerarstudien (plan: docs/OPTIMERARE.md). Steg 1, urvalet: tre inlärningstakter per
+# Optimerarstudien (plan: docs/detaljer/OPTIMERARE.md). Steg 1, urvalet: tre inlärningstakter per
 # optimerare på frö 1–3, placerade med en pilot (250 episoder, frö 101, alltså andra frö än
 # studiens). Adam har sin referensinställning (6,3e-4) och ingår inte i rutnätet.
 SELECTION = OptimizerStage(name="urval", phase=11, seeds=(1, 2, 3))
@@ -67,8 +67,8 @@ OPTIMIZER_GRID: dict[OptimizerKind, tuple[str, ...]] = {
     OptimizerKind.RMSPROP: ("1e-4", "3e-4", "1e-3"),
 }
 
-# Steg 2, bekräftelsen (OPTIMERARE.md avsnitt 5 och 8.2). Kandidaterna är de som regeln i
-# `optimizer_study.stage_two_candidates` pekade ut efter urvalet: bästa inlärningstakt per
+# Steg 2, bekräftelsen (docs/detaljer/OPTIMERARE.md, avsnitt 5 och 8.2). Kandidaterna är de som
+# regeln i `optimizer_study.stage_two_candidates` pekade ut efter urvalet: bästa inlärningstakt per
 # optimerare, högst tre, bäst först. Körs på frö 9–16 mot `exp9-ref` (Adam, samma frö).
 CONFIRMATION = OptimizerStage(
     name="bekräftelse",
@@ -140,7 +140,8 @@ def default_groups() -> dict[str, Group]:
         Group("buffer100k9", "Buffert 100 000", _names("exp9-buffer100k", fresh)),
         Group("hidden5129", "Nätverk 512", _names("exp9-hidden512", fresh)),
         Group("ppo9", "PPO (Zoo), 1 000 000 miljösteg", _names("exp9-ppo", fresh)),
-        # Tredje frö-set, bara buffert 100 000 mot referensen (plan: KALLKRITIK 4.10).
+        # Tredje frö-set, bara buffert 100 000 mot referensen
+        # (plan: docs/detaljer/KALLKRITIK-OPTIMERING.md, avsnitt 4.10).
         Group("ref17", "Referens (frö 17–28)", _names("exp10-ref", third)),
         Group("buffer100k17", "Buffert 100 000", _names("exp10-buffer100k", third)),
         # Optimerarstudien, urval på frö 1–3. Adam är omkörd med ny loggning (samma resultat).

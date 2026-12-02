@@ -61,8 +61,8 @@ LOSS_STYLES: dict[str, tuple[str, str]] = {
 LOSS_COLUMNS = list(LOSS_STYLES)
 REWARD_COLUMNS = ("train_reward", "score")  # måtten som följer med förlusterna i `train_val_table`
 
-# Regeln för vilka optimerare som går vidare till bekräftelsen (docs/OPTIMERARE.md, skriven före
-# körningarna).
+# Regeln för vilka optimerare som går vidare till bekräftelsen (docs/detaljer/OPTIMERARE.md,
+# skriven före körningarna).
 COMPETITIVE_MARGIN = 10.0  # högst så många poäng under Adams medel
 MAX_CANDIDATES = 3  # högst så många optimerare bekräftas
 SIGNIFICANCE = 0.05  # delas på antalet bekräftade optimerare (Bonferroni)
@@ -423,9 +423,9 @@ def plot_train_val_comparison(results: list[GroupResult], path: Path) -> None:
 
 
 class OptimizerStudy:
-    """Optimerarstudiens två steg samlade (plan: docs/OPTIMERARE.md): urvalet på frö 1–3 mot Adam
-    och bekräftelsen av kandidaterna på frö 9–16 mot Adam på samma frö. Äger förhandsregeln för vad
-    som räknas som bekräftat och skriver alla diagram och tabeller."""
+    """Optimerarstudiens två steg samlade (plan: docs/detaljer/OPTIMERARE.md): urvalet på frö 1–3
+    mot Adam och bekräftelsen av kandidaterna på frö 9–16 mot Adam på samma frö. Äger
+    förhandsregeln för vad som räknas som bekräftat och skriver alla diagram och tabeller."""
 
     def __init__(self, overview: Overview) -> None:
         self.adam = self._result(overview, ADAM_KEY)

@@ -210,7 +210,7 @@ class Overview:
 
     def markdown_table(self) -> str:
         """Samma rader som `table()` som en markdowntabell med svenska decimaltecken, färdig att
-        klistras in i `docs/JAMFORELSE.md` (avsnitt 5)."""
+        klistras in i `docs/detaljer/JAMFORELSE.md` (avsnitt 5)."""
         lines = [
             "| Kategori | Grupp | n | Medel | Spridning | Lägsta–högsta | Lyckade | Skillnad | p "
             "| Miljösteg | Första ≥ 200 | Tid (s) |",

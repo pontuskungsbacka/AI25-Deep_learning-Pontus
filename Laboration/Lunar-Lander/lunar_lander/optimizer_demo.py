@@ -4,7 +4,7 @@ Varje optimerare får sin bästa inlärningstakt *för det landskapet*: den i et
 förlustkurva ligger lägst i genomsnitt (på log-skala, golv 1e-12), alltså snabbast ner och kvar.
 Bilden visar vad uppdateringsregeln gör när den är rätt inställd. Det är en demonstration av
 mekanismen, inte ett test av vilken optimerare som är bäst i DQN: ranken här överförs inte dit
-(se `docs/OPTIMERARE.md`).
+(se `docs/detaljer/OPTIMERARE.md`).
 """
 
 from collections.abc import Callable
