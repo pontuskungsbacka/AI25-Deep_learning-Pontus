@@ -1,41 +1,117 @@
 # Lunar Lander med DQN
 
-En liten, testad DQN-implementation i PyTorch för `LunarLander-v3`. Notebooken
-`DQN-steg-for-steg.ipynb` förklarar idén steg för steg, och den här koden är samma idé som
-något du kan träna, spara, återuppta, utvärdera och filma.
-
-## Dokumentation
-
-| Dokument | Innehåll |
+| Otränad (slumpade startvikter) | Tränad (1 000 000 steg) |
 |---|---|
-| [docs/ARKITEKTUR.md](docs/detaljer/ARKITEKTUR.md) | Alla delar i detalj och hur de hänger ihop |
-| [docs/TRANINGSLOGG.md](docs/detaljer/TRANINGSLOGG.md) | Hur många gånger agenten tränats, hur lång tid det tog, resultat och videor |
-| [docs/KALLKRITIK-OPTIMERING.md](docs/detaljer/KALLKRITIK-OPTIMERING.md) | Källkritisk genomgång och rekommendationer för bättre träning |
-| [docs/JAMFORELSE.md](docs/detaljer/JAMFORELSE.md) | Vad som tas från varje körning och hur de två samlade diagrammen läses |
-| [docs/OPTIMERARE.md](docs/detaljer/OPTIMERARE.md) | Optimerarstudien (SGD, Momentum, Nesterov, AdaGrad, RMSProp mot Adam), förlust och mått: förhandsplan och resultat |
-| [docs/OPTIMERARE-SAMMANFATTNING.md](docs/detaljer/OPTIMERARE-SAMMANFATTNING.md) | Optimerarstudien i korthet: Adam mot de andra, rättvisa i jämförelsen, tränings- och valideringsvärden |
-| `studieplan.md` | Läsordning för kursmaterialet |
+| ![Otränad modell, tre landningar](resultat/landning-otranad.gif) | ![Slutmodellen, samma tre landningar](resultat/landning.gif) |
 
-## Kom igång
+*Samma nätverk, samma tre landningar (frö 2 000 000–2 000 002, de första i rapportserien) och samma
+sätt att välja handling: den handling nätverket värderar högst. Till vänster är nätverket som det
+såg ut innan träningen, med slumpade startvikter. Det väljer huvudmotorn i större delen av stegen
+och landar aldrig: över alla 300 landningar i rapportserien är medelpoängen −551 och den bästa
+landningen −278. Till höger är slutmodellen. Landningarna är inte utvalda efter hur de gick: två
+landar med över 300 poäng och den tredje är modellens sämsta av 300 landningar (61 poäng, under
+gränsen 200 för en lyckad landning).*
 
-Alla kommandon körs från den här mappen med repots miljö:
+En DQN-agent (Deep Q-Network) i PyTorch som lär sig landa i `LunarLander-v3` från Gymnasium.
+Projektet innehåller koden, 99 tester, den tränade modellen, de sammanställda resultaten och en
+dokumentation av hela vägen dit: vad som testades, vad som visade sig spela roll och vad som inte
+går att påstå.
+
+**Slutmodellen** (`models/dqn-1m-seed3.pt`) är en DQN tränad i 1 000 000 miljösteg. På 300 nya
+landningar som varken träning eller modellval hade sett fick den **284,1 poäng i medel**
+(standardavvikelse 22,4), och 99,7 % av landningarna nådde minst 200 poäng.
+
+## Börja här
+
+| Vill du… | Titta på |
+|---|---|
+| förstå hela förloppet och motiveringarna | [docs/PROCESSEN.md](docs/PROCESSEN.md) |
+| se den tränade modellen | [models/](models/) (`dqn-1m-seed3.pt`, med `config.json` och `summary.json`) |
+| se resultaten | [resultat/](resultat/) (diagram och tabeller), främst `oversikt-slutpoang.png` |
+| läsa koden | [lunar_lander/](lunar_lander/), översikt i [docs/detaljer/ARKITEKTUR.md](docs/detaljer/ARKITEKTUR.md) |
+| förstå idén steg för steg | `DQN-steg-for-steg.ipynb` |
+| kontrollera att allt fungerar | `python -m pytest -q` (99 tester) |
+
+## Resultat i korthet
+
+Poängen är medel över 100 landningar. En landning är lyckad vid minst 200 poäng.
+
+| Fråga | Svar | Stöd |
+|---|---|---|
+| Referensinställningar mot projektets första inställningar (fem frö vardera) | 263,6 mot 213,6 | starkt |
+| Snabbt målnätverk (`tau` 0,016 mot 0,001) | +27,0 poäng (p 0,005) | starkt |
+| Större nätverk (256 mot 64 neuroner per lager) | +13,6 poäng (p 0,11) | svagt |
+| Batch, epsilon, inlärningstakt, buffert, Double DQN | ingen skillnad som går att skilja från slump (−5 till +8 poäng) | måttligt |
+| Annan optimerare än Adam (SGD, Momentum, Nesterov, AdaGrad, RMSProp) | ingen bekräftad vinst, Adam behölls | måttligt |
+| PPO (Stable-Baselines3) mot DQN med samma steg | DQN:s bästa kontrollpunkt 278,5 mot PPO 251,1, men DQN:s sista modell 258,9 skiljer sig inte från PPO | se förbehåll |
+
+"Stöd" anger hur säkert resultatet är, inte hur stort det är. Alla jämförelser bygger på åtta frö
+per inställning, om inget annat anges, och på exakta permutationstest. Förbehållen (DQN är
+justerad här, PPO inte; resultaten gäller en dator och en miljöversion) står i
+[docs/PROCESSEN.md](docs/PROCESSEN.md) avsnitt 6.
+
+![Slutpoäng per inställning](resultat/oversikt-slutpoang.png)
+
+## Installation
+
+Koden är testad med Python 3.12 på Windows 11 (endast CPU). Från den här mappen:
 
 ```powershell
-..\..\.venv\Scripts\Activate.ps1
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
 
-### Träna
+Med `uv` går det att göra detsamma med `uv pip install -r requirements.txt`. Versionerna i
+`requirements.txt` är pinnade till de som koden är testad med. `gymnasium[box2d]` behöver ibland
+`swig` och ett C++-byggverktyg om det inte finns ett färdigt paket för din Python-version.
+
+Kontrollera installationen:
+
+```powershell
+python -m pytest -q      # 99 tester, ca 1,5 minut
+python -m ruff check .
+```
+
+## Använda modellen
+
+Utvärdera slutmodellen. Kommandot nedan spelar samma 300 landningar som rapportserien och ger
+exakt `medel 284.1 ± 22.4 | min 60.6 | lyckade 100%` (99,7 % avrundas till 100 %):
+
+```powershell
+python -m lunar_lander evaluate models\dqn-1m-seed3.pt --episodes 300 --seed 2000000
+```
+
+Titta på landningarna i ett fönster, eller gör om de två GIF-filerna ovan (`landning.gif` och
+`landning-otranad.gif`):
+
+```powershell
+python -m lunar_lander evaluate models\dqn-1m-seed3.pt --episodes 5 --render
+python -m scripts.skapa_gif
+```
+
+Modellfilen innehåller bara nätverkens vikter och inställningar och läses med
+`torch.load(..., weights_only=True)`, alltså utan att köra någon kod.
+
+## Träna och återskapa
+
+Slutmodellen tränades med exakt detta kommando (tar ca 2 h 46 min på CPU, mer om flera träningar
+körs samtidigt):
+
+```powershell
+python -m lunar_lander train --run-name slutmodell --seed 3 --hidden-size 256 --batch-size 128 --buffer-capacity 50000 --learning-rate 6.3e-4 --tau 0.016 --epsilon-decay 0.98 --epsilon-end 0.1 --episodes 100000 --max-env-steps 1000000 --no-stop-when-solved
+```
+
+Samma frö ger samma antal steg på samma dator, men inte nödvändigtvis bit-för-bit samma modell på
+en annan. Poängen blir därför lika, inte identiska. Övriga kommandon:
 
 ```powershell
 python -m lunar_lander train                      # standardinställningar, 800 episoder
-python -m lunar_lander train --episodes 1000 --run-name min-korning --no-stop-when-solved
 python -m lunar_lander train --help               # alla inställningar
-```
-
-Rekommenderad startpunkt, de inställningar som gav bäst resultat i loggen:
-
-```powershell
-python -m lunar_lander train --run-name referens --hidden-size 256 --batch-size 128 --buffer-capacity 50000 --learning-rate 6.3e-4 --tau 0.016 --epsilon-decay 0.98 --epsilon-end 0.1 --episodes 1000 --no-stop-when-solved
+python -m lunar_lander train --resume runs\slutmodell\last.pt --episodes 500 --run-name slutmodell-2
+python -m lunar_lander train --optimizer rmsprop --learning-rate 3e-4
+python -m lunar_lander ppo                        # PPO (Stable-Baselines3) som jämförelse
+python -m lunar_lander plot runs\slutmodell       # inlärningskurvan
 ```
 
 Varje körning får en egen mapp under `runs/` (ignoreras av Git):
@@ -45,132 +121,89 @@ Varje körning får en egen mapp under `runs/` (ignoreras av Git):
 | `config.json` | exakta inställningar |
 | `episodes.csv` | belöning, steg, epsilon, förlust och rullande medel per episod |
 | `evaluations.csv` | löpande utvärdering utan utforskning |
-| `best.pt` | agenten med bäst utvärdering i körningen |
+| `best.pt` | agenten med bäst löpande utvärdering i körningen |
 | `last.pt` | senaste läget inklusive erfarenhetsminne, för att fortsätta träna |
 | `summary.json` | antal episoder, steg, tid och slututvärdering på 100 landningar |
 | `learning_curve.png` | inlärningskurvan |
 | `training.mp4` | video av utvalda träningsepisoder (`--video-every 0` stänger av) |
 
-Ctrl+C avbryter säkert och sparar läget. Träningen stoppar av sig själv när en utvärdering
-på 10 landningar når 200 (stäng av med `--no-stop-when-solved`). Den utvärderingen är
-brusig, se källkritiken.
+Ctrl+C avbryter säkert och sparar läget. `--episodes` vid `--resume` är antalet *nya* episoder.
 
-### Fortsätta träna
-
-```powershell
-python -m lunar_lander train --resume runs\min-korning\last.pt --episodes 500 --run-name min-korning-2
-```
-
-`--episodes` är antalet *nya* episoder. Agentens inställningar hämtas från checkpointen och
-ändrade agentflaggor ignoreras (du får en varning).
-
-### Jämföra alla körningar
-
-```powershell
-python -m lunar_lander compare      # runs\oversikt.csv, oversikt.md, oversikt-slutpoang.png, oversikt-kurvor.png
-```
-
-Alla körningar ritas med samma axlar och mot samma referens. Se
-[docs/JAMFORELSE.md](docs/detaljer/JAMFORELSE.md) för vad varje diagram visar.
-`--max-env-steps 1000000` begränsar träningen till ett antal miljösteg i stället för episoder.
-
-### Välja optimerare
-
-```powershell
-python -m lunar_lander train --optimizer rmsprop --learning-rate 3e-4
-python -m lunar_lander optimizer-demo   # runs\optimerare-demo.png: optimerarna på tre testlandskap
-python -m lunar_lander optimizer-study  # runs\optimerare-*.png och .csv: studiens diagram och tabeller
-```
-
-`--optimizer` är `adam` (standard), `sgd`, `momentum`, `nesterov`, `adagrad` eller `rmsprop`. Varje utvärdering loggar också `val_loss` och `replay_loss` i `evaluations.csv`. Upplägg och tolkning: [docs/OPTIMERARE.md](docs/detaljer/OPTIMERARE.md), resultat i korthet: [docs/OPTIMERARE-SAMMANFATTNING.md](docs/detaljer/OPTIMERARE-SAMMANFATTNING.md).
-
-### Utvärdera och titta
-
-```powershell
-python -m lunar_lander evaluate runs\run3-zoo-s42\best.pt --episodes 20
-python -m lunar_lander evaluate runs\run3-zoo-s42\best.pt --episodes 5 --render
-python -m lunar_lander plot runs\run3-zoo-s42
-```
-
-## Resultat i korthet
-
-297 träningar (281 DQN, de flesta à 1000 episoder, de två första något kortare, åtta på 1 000 000 steg och 28 korta pilotkörningar på 250 episoder, och 16 PPO) (detaljer i
-[TRANINGSLOGG.md](docs/detaljer/TRANINGSLOGG.md)).
-Medelpoäng på 100 nya landningar, gränsen för löst är 200.
-
-**Fem frö per inställning:**
-
-| Inställning | Slutpoäng per frö | Medel |
-|---|---|---|
-| Standard | 204,7 / 220,7 / 221,3 / 211,4 / 210,0 | 213,6 |
-| Referens | 275,8 / 259,1 / 243,5 / 277,1 / 262,8 | 263,6 |
-
-Alla fem referenskörningar slog alla fem standardkörningar. Videor finns för run1–run4
-(`runs/run1-standard-s42` m.fl.).
-
-**Vad som spelar roll** (ett värde i taget från referensen, jämfört med referensens medel 257,8 över frö 1–8, samma referens som i
-[JAMFORELSE.md](docs/detaljer/JAMFORELSE.md)):
-
-| Ändring | Frö | Medel | Slutsats |
-|---|---|---|---|
-| `tau` 0,001 i stället för 0,016 | 8 | 230,8 | Sämre (−27,0, p ≈ 0,005) |
-| Nätverk 64 i stället för 256 | 8 | 244,2 | Möjligen något sämre (−13,6, p ≈ 0,11) |
-| Nätverk 128 | 5 | 252,3 | Går inte att skilja från 256 |
-| Nätverk 512 | 5 | 270,8 | Inte säkerställt bättre, dubbelt så lång tid |
-| `tau` 0,05 | 5 | 259,0 | Ingen vinst mot 0,016 |
-| `tau` 0,004 | 5 | 256,0 | Lika bra som 0,016 (256,1 för samma frö) |
-
-Batch, epsilon, inlärningstakt, buffert och Double DQN gav ingen skillnad i slutpoäng med åtta
-frö vardera (−5 till +8 poäng, p ≥ 0,31).
-
-**Epsilon per steg** (`--epsilon-decay-per step`) i stället för per episod gav heller ingen
-skillnad: −3,2 och −0,9 poäng mot referensen för två scheman, åtta frö vardera (p ≥ 0,72).
-Per episod är kvar som standard.
-
-**Längre träning:** att fortsätta referensens åtta frö till 2000 episoder med `--resume` gav i
-snitt +13 poäng (257,8 till 271,2), men det är inte säkerställt (6 av 8 bättre, parat p = 0,125).
-**`tau` 0,002** gav 252,9, lika bra som 0,016 (p 0,55) och bättre än 0,001 (p 0,0062).
-
-**PPO** (`python -m lunar_lander ppo`, Stable-Baselines3 med Zoos inställningar, 1 000 000 steg,
-8 frö) gav 251,1 mot DQN-referensens 257,8 (p 0,38): samma slutpoäng. DQN nådde 200 på median
-ca 110 000 steg, PPO på ca 557 000. DQN är justerad av mig, PPO kör standardvärden, så det är
-ingen slutsats om vilken algoritm som är bäst.
-
-Se [KALLKRITIK-OPTIMERING.md](docs/detaljer/KALLKRITIK-OPTIMERING.md) avsnitt 4.2 till 4.7 för tabeller,
-osäkerhet och vad som inte kan påstås. Bilder: `runs/ablation.png`, `runs/fas3.png`,
-`runs/fas4.png`, `runs/fas5.png`, `runs/fas6.png` och `runs/fas7.png`. De är inte jämförbara
-med varandra: använd `runs/oversikt-slutpoang.png` och `runs/oversikt-kurvor.png`.
+**Vad som går att återskapa.** Slutmodellen, dess utvärdering och GIF-filen går att köra direkt
+från repot. Sammanställningarna i `resultat/` finns som färdiga tabeller och diagram, men de
+297 träningarna bakom dem (`runs/`, ca 1,9 GB) ligger inte i repot. Kommandona `compare`,
+`optimizer-study` och `scripts.valj_slutmodell` kräver att man först kört om träningarna. Listan
+över körningarna och deras inställningar finns i
+[docs/detaljer/TRANINGSLOGG.md](docs/detaljer/TRANINGSLOGG.md).
 
 ## Det här är viktigt att veta
 
-- **Terminerad är inte avklippt.** Bara `terminated` (landat eller kraschat) stoppar
+- **Terminerad är inte avklippt.** Bara `terminated` (landat, kraschat eller lämnat bilden) stoppar
   bootstrap i Bellmanmålet. Tidsgränsen (`truncated`) gör det inte.
 - **Målnätverket uppdateras mjukt** med `tau` efter varje lärsteg. `--tau 1` blir en hård kopia.
 - **Double DQN** är på som standard. `--no-double-dqn` ger ursprunglig DQN.
 - **Utvärdering använder egna frö** och ren greedy-policy, så resultaten är jämförbara. Träningskurvans
   belöning inkluderar slumpmässiga handlingar och ser därför sämre ut än utvärderingen.
+- **Notebooken är en förenklad variant.** `DQN-steg-for-steg.ipynb` använder hård kopiering av
+  målnätverket var 1 000:e steg, inlärningstakt 5e-4 och epsilon som sjunker per steg. Projektets
+  kod använder mjuk uppdatering och referensinställningarna, och är den som resultaten gäller.
 - **En PyTorch-tråd** är standard eftersom nätverket är litet. Fler trådar gjorde det långsammare.
 
-## Tester och kodkvalitet
+## Mappar
 
-```powershell
-python -m pytest -q          # 99 tester, ca en minut
-python -m ruff check .
-python -m ruff format .
+```
+Lunar-Lander/
+├── lunar_lander/            koden (21 moduler)
+├── tests/                   99 tester
+├── models/                  den slutliga modellen
+├── resultat/                sammanställda diagram och tabeller, och landning.gif / landning-otranad.gif
+├── scripts/                 valj_slutmodell.py (modellvalet) och skapa_gif.py
+├── docs/                    PROCESSEN.md och detaljer/
+├── DQN-steg-for-steg.ipynb  förenklad DQN i en notebook
+├── requirements.txt         pinnade versioner
+└── pyproject.toml           inställningar för ruff och pytest
 ```
 
-Miljön återskapas med `uv pip install -r requirements.txt` (versioner pinnade i filen).
+## Hur AI-verktyg har använts
 
-**DQN med samma budget som PPO:** med referensens inställningar och 1 000 000 miljösteg (8 frö)
-blev medelpoängen för *bästa* modellen 278,5 (spridning 3,5), +27,4 över PPO (p 0,0002). Men DQN är
-instabil i slutskedet: *sista* modellen gav 258,9 (−19,6), lika med PPO (251,7, p 0,40). Fördelen
-kräver alltså att man väljer en bra kontrollpunkt. PPO fick inga justerade inställningar.
+Koden, testerna och dokumentationen har tagits fram med hjälp av AI-agenter: Codex (OpenAI) i början
+och därefter Claude Code (Anthropic) i resten av arbetet, där Claude Code också har gjort
+källgranskningen av dokumentationen. Upplägget (vilka frågor som ställdes, att resultat skulle
+bekräftas på nya frö, valet av slutmodell och vad som lämnas in) har bestämts av mig. Agenterna har
+skrivit och kört koden och körningarna enligt dessa beslut. Alla siffror i dokumentationen har
+kontrollerats mot körningarnas rådata. Jag har inte git-committat något som en agent har gjort
+åt mig; all versionshantering har jag gjort själv.
 
-**Bekräftelse på nya frö (9–16, åtta frö per grupp, förhandsregel p < 0,017):** buffert 100 000
-(+10,4, p 0,034) och nätverk 512 (+8,2, p 0,16) bekräftades *inte*, men båda har positivt tecken
-och buffert 100 000 gav mycket jämnare resultat (spridning 4,0 mot 11,6). Referensen och PPO höll
-samma nivå på de nya fröna. Se `docs/KALLKRITIK-OPTIMERING.md` 4.8 och 4.9.
+## Källor och licenser
 
-**Tredje frö-setet för buffert 100 000 (17–28, tolv frö per grupp, regel nedskriven i förväg):**
-−8,3 mot referensen (p 0,39), alltså inte bekräftad och med fel tecken. Sammanslaget över de tre
-seten +3,3 (p 0,43). Behåll referensens buffert på 50 000. Se `docs/KALLKRITIK-OPTIMERING.md` 4.10.
+Ingen kod har avsiktligt kopierats från andra kodförråd. Det som används som bibliotek eller som
+förlaga för värden:
+
+| Vad | Hur det används | Licens |
+|---|---|---|
+| [Gymnasium](https://gymnasium.farama.org/environments/box2d/lunar_lander/) 1.4.0 | miljön `LunarLander-v3` | MIT |
+| [PyTorch](https://pytorch.org/) 2.15.0 | nätverk och träning | se paketets licensfil (BSD-/Apache-lik) |
+| [Stable-Baselines3](https://github.com/DLR-RM/stable-baselines3) 2.9.2 | PPO-jämförelsen (bara `ppo`-kommandot) | MIT |
+| [RL Baselines3 Zoo](https://github.com/DLR-RM/rl-baselines3-zoo), `hyperparams/dqn.yml` och `ppo.yml` | *värden* till referensinställningarna och PPO, översatta till den här koden. Ingen kod använd | MIT |
+| [PyTorchs DQN-handledning](https://docs.pytorch.org/tutorials/intermediate/reinforcement_q_learning.html) | jämförelse av vanliga värden (batch, `tau`, inlärningstakt) och av tekniken med mjuk uppdatering. Ingen kod använd | – |
+| NumPy, pandas, matplotlib, imageio, Pillow | beräkningar, diagram och GIF | BSD-3, BSD-3, PSF-baserad, BSD-2, MIT-CMU |
+| pytest, ruff | tester och kodstil | MIT |
+
+Metoderna kommer från: Mnih m.fl., *Human-level control through deep reinforcement learning*
+(Nature, 2015); van Hasselt, Guez och Silver, *Deep Reinforcement Learning with Double Q-learning*
+(AAAI, 2016); Lillicrap m.fl., *Continuous control with deep reinforcement learning* (mjuk
+uppdatering av målnätverket, 2016); Kingma och Ba, *Adam* (ICLR, 2015); Sutton och Barto,
+*Reinforcement Learning: An Introduction* (Bellmans optimalitetsekvation, kapitel 3); Schulman
+m.fl., *Proximal Policy Optimization* (2017). Hur varje källa har lästs och vad som fortfarande
+är från minnet står i [docs/detaljer/KALLKRITIK-OPTIMERING.md](docs/detaljer/KALLKRITIK-OPTIMERING.md)
+avsnitt 3 och 8 och i [docs/detaljer/ARKITEKTUR.md](docs/detaljer/ARKITEKTUR.md) avsnitt 10.12.
+
+## Begränsningar
+
+- Resultaten gäller en miljöversion (`LunarLander-v3`, Gymnasium 1.4.0), en dator och poäng som
+  enda mått.
+- Skillnader under ca 15 poäng går inte att upptäcka med åtta frö per inställning, så "ingen
+  skillnad" betyder "ingen stor skillnad".
+- DQN är justerad i den här studien men PPO fick Zoons standardvärden, så jämförelsen säger inget om
+  vilken algoritm som är bäst.
+- Modellen klarar inte alla landningar: den sämsta av 300 gav 61 poäng.
