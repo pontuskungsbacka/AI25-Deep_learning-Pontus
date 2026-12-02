@@ -1,0 +1,17 @@
+{
+  "episodes_trained": 3611,
+  "episodes_done": 3611,
+  "env_steps": 1000115,
+  "training_seconds": 9956.890000000014,
+  "video_seconds": 0.0,
+  "solved": true,
+  "best_eval_score": 287.1646394596902,
+  "final_evaluation": {
+    "episodes": 100,
+    "mean": 279.39308353613313,
+    "std": 36.94559217672911,
+    "min": 50.92850259784376,
+    "max": 328.21376828523154,
+    "success_rate": 0.98
+  }
+}

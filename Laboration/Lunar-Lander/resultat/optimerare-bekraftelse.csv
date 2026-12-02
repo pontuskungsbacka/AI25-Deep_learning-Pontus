@@ -1,0 +1,4 @@
+optimizer,learning_rate,n,mean,sd,finals,success_rate,delta,p,env_steps,first_solved_steps,confirmed
+adagrad,0.1,8,251.7,26.6,253 263 267 273 261 221 201 274,0.88,-10.5,0.3591,365160,69265.5,False
+momentum,0.001,8,259.3,7.1,264 245 266 263 260 264 253 258,0.94,-2.9,0.5545,450619,170732.0,False
+nesterov,0.003,8,261.4,6.8,254 256 255 261 261 271 271 262,0.91,-0.8,0.8642,370446,117997.0,False

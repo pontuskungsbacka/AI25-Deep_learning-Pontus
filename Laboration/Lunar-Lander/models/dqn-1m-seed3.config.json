@@ -1,0 +1,34 @@
+{
+  "agent": {
+    "hidden_size": 256,
+    "hidden_layers": 2,
+    "learning_rate": 0.00063,
+    "gamma": 0.99,
+    "batch_size": 128,
+    "buffer_capacity": 50000,
+    "warmup_steps": 1000,
+    "learn_every": 4,
+    "tau": 0.016,
+    "double_dqn": true,
+    "gradient_clip": 10.0
+  },
+  "training": {
+    "env_id": "LunarLander-v3",
+    "seed": 3,
+    "episodes": 100000,
+    "max_env_steps": 1000000,
+    "epsilon_start": 1.0,
+    "epsilon_end": 0.1,
+    "epsilon_decay": 0.98,
+    "epsilon_decay_per": "episode",
+    "eval_every": 50,
+    "eval_episodes": 10,
+    "final_eval_episodes": 100,
+    "stop_when_solved": false,
+    "log_every": 10,
+    "output_dir": "runs",
+    "run_name": "exp8-dqn1m-s3",
+    "video_every": 0,
+    "torch_threads": 1
+  }
+}
