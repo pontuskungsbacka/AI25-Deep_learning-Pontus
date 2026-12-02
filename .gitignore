@@ -225,6 +225,9 @@ __marimo__/
 # Lokal studieplan
 /Laboration/Lunar-Lander/studieplan.md
 
+# Intern källgranskning, ska inte lämnas in
+/Laboration/Lunar-Lander/docs/GRANSKNING.md
+
 # Råkörningar (1,9 GB checkpoints); sammanställningarna ligger i resultat/ och models/
 /Laboration/Lunar-Lander/runs/
 
