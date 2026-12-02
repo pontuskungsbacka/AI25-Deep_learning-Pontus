@@ -1,0 +1,14 @@
+# Versionerna är de som koden är testad med (Python 3.12).
+numpy==2.5.5
+pandas==3.1.1
+matplotlib==3.11.2
+torch==2.15.0  # koden använder Adam(fused=True) på CPU, kräver en ny torch
+gymnasium[box2d]==1.4.0
+stable-baselines3==2.9.2  # bara för PPO-jämförelsen (`python -m lunar_lander ppo`)
+imageio==2.38.2
+imageio-ffmpeg==0.8.2
+pillow==13.0.0
+
+# Utveckling
+pytest==9.2.0
+ruff==0.17.6
